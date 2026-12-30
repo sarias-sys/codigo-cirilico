@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../App";
 import { STORAGE_KEY, completeMission, fresh } from "../lib/progress";
-import { MISSIONS, wordByRu } from "../content/missions";
+import { MISSIONS, WORDS, wordByRu } from "../content/missions";
+import { GameCtx, type Game } from "../game";
+import { Reward } from "../screens/Mission";
+import { voiceKey } from "../lib/text";
 import { addDays, dayOf } from "../lib/dates";
 
 describe("la app", () => {
@@ -49,6 +52,85 @@ describe("la app", () => {
     expect(screen.getByText("Ronda perfecta")).toBeTruthy();
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
     expect(saved.srs["W:КОТ"].box).toBe(3);
+  });
+
+  describe("toda palabra que la patrulla pide escribir se puede escribir", () => {
+    const yesterday = addDays(dayOf(), -1);
+    const all = MISSIONS.reduce((p, m) => completeMission(p, m, yesterday), { ...fresh(), name: "Ana" });
+    const single = WORDS.map((w) => w.ru).filter((ru) => !ru.includes(" ") && all.srs[`W:${ru}`]);
+
+    it("incluye las que llevan signo y la más larga", () => {
+      for (const ru of ["ГДЕ?", "КОГДА?", "СКОЛЬКО?", "ЗДРАВСТВУЙТЕ"]) expect(single).toContain(ru);
+    });
+
+    it.each(single)("%s", (ru) => {
+      const key = `W:${ru}`;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...all, srs: { [key]: { ...all.srs[key], box: 2 } } }));
+      render(<App />);
+      fireEvent.click(screen.getByText("Patrulla nocturna"));
+      expect(screen.getByText(`Escribe «${wordByRu(ru).es}» en ruso`)).toBeTruthy();
+      for (const k of voiceKey(ru)) fireEvent.click(screen.getByLabelText(`Letra ${k}`));
+      expect(document.querySelectorAll(".slot:not(.empty)")).toHaveLength(voiceKey(ru).length);
+      fireEvent.click(screen.getByText("Comprobar"));
+      expect(document.querySelector(".feedback")!.textContent).toMatch(/^¡Bien!/);
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).srs[key].box).toBe(3);
+    });
+  });
+
+  it("la patrulla sigue marcando mal una palabra con signo si le falta una letra", () => {
+    const yesterday = addDays(dayOf(), -1);
+    const p = MISSIONS.reduce((x, m) => completeMission(x, m, yesterday), { ...fresh(), name: "Ana" });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...p, srs: { "W:ГДЕ?": { ...p.srs["W:ГДЕ?"], box: 2 } } }));
+    render(<App />);
+    fireEvent.click(screen.getByText("Patrulla nocturna"));
+    for (const k of "ГД") fireEvent.click(screen.getByLabelText(`Letra ${k}`));
+    fireEvent.click(screen.getByText("Comprobar"));
+    expect(document.querySelector(".feedback")!.className).toContain("bad");
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).srs["W:ГДЕ?"].box).toBe(1);
+  });
+
+  it("la cuenta de archivos secretos usa el número real de misiones", () => {
+    const game: Game = { p: { ...fresh(), name: "Ana" }, today: dayOf(), update: () => {}, go: () => {}, toast: () => {}, speak: () => {}, play: () => {} };
+    MISSIONS.forEach((m, i) => {
+      render(<GameCtx.Provider value={game}><Reward mission={m} /></GameCtx.Provider>);
+      expect(screen.getByText(`Archivo secreto ${i + 1} de ${MISSIONS.length}`)).toBeTruthy();
+      cleanup();
+    });
+  });
+
+  describe("el escuadrón", () => {
+    const squadAfter = (last: string) => {
+      let p = { ...fresh(), name: "Ana" };
+      for (const m of MISSIONS.slice(0, MISSIONS.findIndex((x) => x.id === last) + 1)) p = completeMission(p, m, dayOf());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+      render(<App />);
+      fireEvent.click(screen.getByRole("button", { name: /Escuadrón/ }));
+    };
+    const member = (name: string) => screen.getByText(name).closest(".member")!;
+
+    it("Вера y Ника se suman cuando el jugador las conoce", () => {
+      squadAfter("0.4");
+      expect(member("Вера · Vera").className).toContain("locked");
+      expect(member("Ника · Nika").className).toContain("locked");
+      cleanup();
+      squadAfter("1.1");
+      expect(member("Вера · Vera").className).not.toContain("locked");
+      expect(member("Ника · Nika").className).toContain("locked");
+      cleanup();
+      squadAfter("1.2");
+      expect(member("Ника · Nika").className).not.toContain("locked");
+    });
+
+    it("el secreto de Лев y quién es Тень solo aparecen al terminar la 3.3", () => {
+      squadAfter("3.2");
+      expect(member("???").textContent).toMatch(/guarda un secreto/);
+      expect(document.querySelector(".squad")!.textContent).not.toMatch(/hermano|traidor|Тень/);
+      cleanup();
+      squadAfter("3.3");
+      expect(screen.queryByText("???")).toBeNull();
+      expect(member("Лев · Lev").textContent).toMatch(/No era un traidor/);
+      expect(member("Тень · Ten'").textContent).toMatch(/Tu hermano/);
+    });
   });
 
   it("guarda una copia del progreso y la recupera en otro teléfono", () => {

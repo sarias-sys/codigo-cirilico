@@ -47,7 +47,7 @@ export const WORDS: Word[] = [
   { ru: "НОС", tr: "nos", es: "nariz" },
   { ru: "РУКА", tr: "ruká", es: "mano" },
   { ru: "СОК", tr: "sok", es: "jugo" },
-  { ru: "МУХА", tr: "mujá", es: "mosca" },
+  { ru: "МУХА", tr: "múja", es: "mosca" },
   { ru: "ВОР", tr: "vor", es: "ladrón" },
   { ru: "ТЕАТР", tr: "tiátr", es: "teatro" },
   { ru: "МЕТРО", tr: "mietró", es: "metro" },
@@ -335,7 +335,7 @@ export const MISSIONS: Mission[] = [
     ],
     write: [{ ru: "ТЫ" }, { ru: "ОН" }, { ru: "ОНА", listen: true }, { ru: "МЫ", listen: true }],
     boss: {
-      name: "Двойник", ru: "Dvóinik, el Doble", tagline: "Sombra que copia caras",
+      name: "Двойник", ru: "Dvainík, el Doble", tagline: "Sombra que copia caras",
       readPrompt: "Двойник tiene tu misma cara y le habla en ruso a Ника para confundirla. Descifra sus palabras.",
       writePrompt: "Ника no sabe cuál de los dos es el verdadero. Escríbele en ruso:",
       lose: "Двойник escapó con tu cara puesta. Ника todavía duda de ti.",

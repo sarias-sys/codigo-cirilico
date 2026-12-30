@@ -501,7 +501,7 @@ function Boss({ mission, onExit, onWin }: { mission: M; onExit: () => void; onWi
   );
 }
 
-function Reward({ mission }: { mission: M }) {
+export function Reward({ mission }: { mission: M }) {
   const { go, p } = useGame();
   const ru = ruName(p.name);
   const learned = lettersThrough(mission.id);
@@ -523,7 +523,7 @@ function Reward({ mission }: { mission: M }) {
         {!isLetters ? null : wholeName
           ? <p className="sub">¡Ya sabes leer y escribir tu nombre completo en ruso: <b className="fg" lang="ru">{ru}</b>!</p>
           : known.length ? <p className="sub">Tu nombre en ruso, <b className="fg" lang="ru">{ru}</b>, ya tiene letras que sabes leer: {known.join(" ")}.</p> : null}
-        <div className="secret"><div className="label">Archivo secreto {MISSIONS.indexOf(mission) + 1} de 12</div><Rich text={mission.secret} /></div>
+        <div className="secret"><div className="label">Archivo secreto {MISSIONS.indexOf(mission) + 1} de {MISSIONS.length}</div><Rich text={mission.secret} /></div>
         <p className="sub">Desde mañana {isLetters ? "estas letras y palabras" : "estas frases"} aparecerán en la <b className="fg">Patrulla nocturna</b> para que no se te olviden.</p>
       </div>
       {!nextMission ? <p className="sub">El siguiente expediente está en camino. Mientras tanto, la Patrulla nocturna te mantiene en forma.</p> : null}
