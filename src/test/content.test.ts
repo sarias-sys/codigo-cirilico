@@ -26,6 +26,14 @@ describe("contenido de las misiones", () => {
     for (const m of MISSIONS) for (const w of m.write) expect(w.ru.length <= 10 && !w.ru.includes(" "), w.ru).toBe(true);
   });
 
+  it("las palabras para escribir en una misión solo llevan letras, que es lo que tiene el teclado", () => {
+    for (const m of MISSIONS) for (const w of m.write) expect(w.ru).toMatch(/^[А-ЯЁ]+$/);
+  });
+
+  it("МУХА lleva la fuerza en la primera sílaba", () => {
+    expect(wordByRu("МУХА").tr).toBe("múja");
+  });
+
   it("ninguna letra se enseña dos veces", () => {
     const all = MISSIONS.flatMap((m) => m.letters);
     expect(new Set(all).size).toBe(all.length);

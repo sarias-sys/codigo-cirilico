@@ -40,7 +40,11 @@ export function Squad() {
   const { p, go, update } = useGame();
   const ru = ruName(p.name);
   const levDone = p.completed.includes("0.2");
+  const veraDone = p.completed.includes("1.1");
+  const nikaDone = p.completed.includes("1.2");
   const miraDone = p.completed.includes("1.3");
+  // Al terminar la 3.3 se sabe qué escondía Лев y quién es Тень; antes no se adelanta nada.
+  const secretOut = p.completed.includes("3.3");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(p.name);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -53,9 +57,13 @@ export function Squad() {
         <div className="squad">
           <Member face={ru[0]} name={`${p.name} · ${ru}`} text={`Tú. ${rank(p.xp).name} del escuadrón. Las Sombras ya saben tu nombre.`} />
           <Member face="С" name="Сова · Sova" text="Capitana. Te enseña el alfabeto y las órdenes del escuadrón." />
-          <Member face="Л" name="Лев · Lev" locked={!levDone} text={levDone ? "Explorador. Llegó herido del otro lado del río. Te enseñará a saludar y presentarte." : "Explorador. Llega al terminar la misión 0.2."} />
+          <Member face="Л" name="Лев · Lev" locked={!levDone} text={secretOut ? "Explorador. No era un traidor: le prometió a tu familia que los traería de vuelta a los dos, a ti y a tu hermano." : levDone ? "Explorador. Llegó herido del otro lado del río. Te enseñará a saludar y presentarte." : "Explorador. Llega al terminar la misión 0.2."} />
+          <Member face="В" name="Вера · Vera" locked={!veraDone} text={veraDone ? "Cuida la puerta del refugio. Te abrió porque supiste saludar en ruso, y con ella practicas la cortesía." : "Cuida la puerta del refugio. La conoces en la misión 1.1."} />
+          <Member face="Н" name="Ника · Nika" locked={!nikaDone} text={nikaDone ? "Exploradora del refugio. Desconfía de todos, pero ya confía en ti. Con ella aprendiste a presentarte." : "Exploradora del refugio. La conoces en la misión 1.2."} />
           <Member face="М" name="Мира · Mira" locked={!miraDone} text={miraDone ? "Intendente. Cuenta cada moneda del escuadrón. Te enseña números, dinero y comida." : "Intendente. Llega en el Expediente 2: números, dinero y comida."} />
-          <Member face="?" name="???" locked text="Alguien del escuadrón guarda un secreto. ¿Puedes confiar en todos?" />
+          {secretOut
+            ? <Member face="Т" name="Тень · Ten'" locked text="Tu hermano. Todavía lleva la máscara de las Sombras. ¿Podrás traerlo de vuelta?" />
+            : <Member face="?" name="???" locked text="Alguien del escuadrón guarda un secreto. ¿Puedes confiar en todos?" />}
         </div>
 
         <button className="btn ghost" onClick={() => go({ name: "report" })}>Informe para papá o mamá</button>

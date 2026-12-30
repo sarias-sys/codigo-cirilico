@@ -4,9 +4,9 @@ import { ALPHABET, LETTERS, describeLetter } from "../content/letters";
 import { MISSIONS, WORDS, wordByRu } from "../content/missions";
 import { finishReview, reviewItem } from "../lib/progress";
 import { isDue } from "../lib/srs";
-import { normalize } from "../lib/text";
+import { normalize, voiceKey } from "../lib/text";
 import { options, shuffle } from "../lib/random";
-import { Keyboard, Slots, TabBar, TopBar, useTyping, codeClass } from "../ui";
+import { Keyboard, MAX_TYPED, Slots, TabBar, TopBar, useTyping, codeClass } from "../ui";
 
 const MAX_ITEMS = 10;
 
@@ -83,19 +83,21 @@ export default function Review() {
 function ReviewCard({ card, step, total, onAnswered, onNext }: { card: Card; step: number; total: number; onAnswered: (ok: boolean) => void; onNext: () => void }) {
   const { update, today, play, speak, go, p } = useGame();
   const [result, setResult] = useState<{ ok: boolean; given: string } | null>(null);
+  // Lo que hay que teclear: la palabra sin signos («ГДЕ?» → «ГДЕ»), porque el teclado solo tiene letras.
+  const target = card.kind === "write" ? voiceKey(card.ru) : "";
   // Teclado: letras de las misiones ganadas, más las de la palabra pedida para que siempre se pueda escribir.
   const keys = useMemo(() => {
     const learned = MISSIONS.filter((m) => p.completed.includes(m.id)).flatMap((m) => m.letters);
-    const needed = card.kind === "write" ? [...normalize(card.ru)] : [];
-    return ALPHABET.filter((l) => learned.includes(l) || needed.includes(l));
-  }, [p.completed, card]);
+    return ALPHABET.filter((l) => learned.includes(l) || target.includes(l));
+  }, [p.completed, target]);
+  const max = Math.max(MAX_TYPED, target.length);
   const answer = (given: string, ok: boolean) => {
     if (result) return;
     setResult({ ok, given }); play(ok ? "ok" : "bad"); onAnswered(ok);
     update((x) => reviewItem(x, card.key, ok, today));
     if (card.kind !== "letter") speak(card.ru);
   };
-  const { typed, add, del } = useTyping(keys, card.kind === "write" && !result, (t) => card.kind === "write" && t && answer(t, normalize(t) === card.ru));
+  const { typed, add, del } = useTyping(keys, card.kind === "write" && !result, (t) => card.kind === "write" && t && answer(t, normalize(t) === target), max);
   const done = result !== null;
   const st = done ? (result.ok ? "ok" : "bad") : undefined;
 
@@ -127,8 +129,8 @@ function ReviewCard({ card, step, total, onAnswered, onNext }: { card: Card; ste
     body = (
       <>
         <h2>Escribe «{w.es}» en ruso</h2>
-        <Slots text={typed} state={st} />
-        {!done ? <><Keyboard keys={keys} onKey={add} onDel={del} /><button className="btn" disabled={!typed} onClick={() => answer(typed, normalize(typed) === w.ru)}>Comprobar</button></> : null}
+        <Slots text={typed} state={st} max={max} />
+        {!done ? <><Keyboard keys={keys} onKey={add} onDel={del} /><button className="btn" disabled={!typed} onClick={() => answer(typed, normalize(typed) === target)}>Comprobar</button></> : null}
       </>
     );
   }

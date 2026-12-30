@@ -71,11 +71,14 @@ export function TabBar({ current }: { current: "map" | "review" | "cards" | "squ
   );
 }
 
-export function Slots({ text, state }: { text: string; state?: "ok" | "bad" }) {
+/** Letras que se pueden escribir, salvo que la palabra pedida sea más larga. */
+export const MAX_TYPED = 10;
+
+export function Slots({ text, state, max = MAX_TYPED }: { text: string; state?: "ok" | "bad"; max?: number }) {
   return (
     <div className={`slots ${state ?? ""}`} aria-live="polite" aria-label={`Escrito: ${text || "nada"}`}>
       {[...text].map((c, i) => <span className="slot" key={i}>{c}</span>)}
-      {!state && text.length < 10 ? <span className="slot empty" /> : null}
+      {!state && text.length < max ? <span className="slot empty" /> : null}
     </div>
   );
 }
@@ -96,7 +99,7 @@ export function Keyboard({ keys, onKey, onDel }: { keys: string[]; onKey: (k: st
 }
 
 /** Lo que el jugador escribe: teclado en pantalla, teclado ruso o teclas latinas equivalentes. */
-export function useTyping(keys: string[], active: boolean, onEnter: (text: string) => void, max = 10) {
+export function useTyping(keys: string[], active: boolean, onEnter: (text: string) => void, max = MAX_TYPED) {
   const [typed, setTyped] = useState("");
   const enter = useRef(onEnter);
   enter.current = onEnter;
